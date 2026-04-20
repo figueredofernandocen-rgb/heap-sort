@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heap Sort — Paso a Paso</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.12);
+    --border-em: rgba(0,0,0,0.25);
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b65;
+    --text-tertiary: #a0a09a;
+    --purple-50: #EEEDFE; --purple-400: #7F77DD; --purple-800: #3C3489; --purple-900: #26215C;
+    --teal-50: #E1F5EE; --teal-600: #0F6E56; --teal-400: #1D9E75;
+    --amber-50: #FAEEDA; --amber-400: #BA7517; --amber-600: #633806;
+    --coral-50: #FAECE7; --coral-400: #D85A30; --coral-800: #4A1B0C;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --surface: #252523; --border: rgba(255,255,255,0.1); --border-em: rgba(255,255,255,0.22);
+      --text-primary: #e8e6df; --text-secondary: #9c9a92; --text-tertiary: #5e5d58;
+      --purple-50: #26215C; --purple-400: #AFA9EC; --purple-800: #CECBF6; --purple-900: #EEEDFE;
+      --teal-50: #04342C; --teal-600: #5DCAA5; --teal-400: #9FE1CB;
+      --amber-50: #412402; --amber-400: #EF9F27; --amber-600: #FAC775;
+      --coral-50: #4A1B0C; --coral-400: #F0997B; --coral-800: #F5C4B3;
+    }
+  }
+  body { background: var(--bg); color: var(--text-primary); font-family: 'Georgia', serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem 4rem; }
+  header { text-align: center; margin-bottom: 2.5rem; }
+  h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+  .subtitle { font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.4rem; font-family: 'Courier New', monospace; }
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.75rem 2rem; width: 100%; max-width: 700px; }
+  .progress-bar { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 1.75rem; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border-em); transition: background .3s; flex-shrink: 0; }
+  .dot.active { background: var(--purple-400); }
+  .dot.done { background: var(--teal-400); }
+  .step-title { font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem; font-family: 'Georgia', serif; }
+  .step-desc { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1.5rem; font-family: sans-serif; }
+  #tree-container { margin-bottom: 1.25rem; }
+  #tree-container svg { display: block; width: 100%; }
+  .vec-label { font-size: 0.72rem; color: var(--text-tertiary); text-align: center; margin-bottom: 0.5rem; font-family: 'Courier New', monospace; }
+  .vec { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .cell { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; border-radius: 6px; border: 0.5px solid var(--border); background: var(--bg); position: relative; transition: background .35s, border-color .35s; font-family: 'Courier New', monospace; }
+  .cell .ci { position: absolute; bottom: -17px; font-size: 10px; color: var(--text-tertiary); font-family: 'Courier New', monospace; font-weight: 400; }
+  .cell.sorted { background: var(--teal-50); border-color: var(--teal-400); color: var(--teal-600); }
+  .cell.swap { background: var(--amber-50); border-color: var(--amber-400); color: var(--amber-600); }
+  .cell.root-swap { background: var(--coral-50); border-color: var(--coral-400); color: var(--coral-800); }
+  .cell.highlight { background: var(--purple-50); border-color: var(--purple-400); color: var(--purple-800); }
+  .nav { display: flex; align-items: center; gap: 12px; }
+  .btn { background: transparent; border: 0.5px solid var(--border-em); border-radius: var(--radius-md); padding: 7px 20px; font-size: 13px; cursor: pointer; color: var(--text-primary); transition: background .15s; font-family: sans-serif; }
+  .btn:hover { background: var(--bg); }
+  .btn:disabled { opacity: 0.3; cursor: default; }
+  .counter { font-size: 13px; color: var(--text-tertiary); min-width: 70px; text-align: center; font-family: 'Courier New', monospace; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 2rem; }
+  .leg { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-secondary); font-family: sans-serif; }
+  .leg-box { width: 12px; height: 12px; border-radius: 3px; border: 0.5px solid; flex-shrink: 0; }
+  .complexity { margin-top: 2.5rem; width: 100%; max-width: 700px; }
+  .complexity h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); margin-bottom: 0.75rem; font-family: sans-serif; font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-family: 'Courier New', monospace; }
+  th { text-align: left; padding: 6px 12px; color: var(--text-secondary); font-weight: 500; border-bottom: 0.5px solid var(--border); }
+  td { padding: 7px 12px; border-bottom: 0.5px solid var(--border); color: var(--text-primary); }
+  tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Heap Sort</h1>
+  <div class="subtitle">Visualización paso a paso · Max-Heap → Vector ordenado</div>
+</header>
+
+<div class="card">
+  <div class="progress-bar" id="progress"></div>
+  <div class="step-title" id="stitle"></div>
+  <div class="step-desc" id="sdesc"></div>
+  <div id="tree-container"></div>
+  <div class="vec-label">Vector (índice base 0)</div>
+  <div class="vec" id="svec"></div>
+  <div class="nav">
+    <button class="btn" id="btnPrev" onclick="go(-1)">← Anterior</button>
+    <span class="counter" id="scounter"></span>
+    <button class="btn" id="btnNext" onclick="go(1)">Siguiente →</button>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="leg"><div class="leg-box" style="background:var(--purple-50);border-color:var(--purple-400)"></div>Nodo activo / comparado</div>
+  <div class="leg"><div class="leg-box" style="background:var(--amber-50);border-color:var(--amber-400)"></div>Intercambio</div>
+  <div class="leg"><div class="leg-box" style="background:var(--coral-50);border-color:var(--coral-400)"></div>Raíz extraída</div>
+  <div class="leg"><div class="leg-box" style="background:var(--teal-50);border-color:var(--teal-400)"></div>Ordenado</div>
+</div>
+
+<div class="complexity">
+  <h2>Complejidad</h2>
+  <table>
+    <tr><th>Caso</th><th>Tiempo</th><th>Espacio</th></tr>
+    <tr><td>Mejor</td><td>O(n log n)</td><td>O(1)</td></tr>
+    <tr><td>Promedio</td><td>O(n log n)</td><td>O(1)</td></tr>
+    <tr><td>Peor</td><td>O(n log n)</td><td>O(1)</td></tr>
+  </table>
+</div>
+
+<script>
+const steps = [
+  { title:"Estado inicial: Max-Heap ya construido", desc:"Partimos de un árbol binario de máximos (max-heap) completo con 7 nodos. La raíz es el mayor elemento (9). El vector almacena los nodos nivel por nivel de izquierda a derecha.", arr:[9,7,8,2,5,3,6], highlight:[], swap:[], sorted:[], rootSwap:[] },
+  { title:"Paso 1a — Extraer raíz: intercambiar índice 0 y 6", desc:"El elemento mayor (9) está en la raíz (índice 0). Lo intercambiamos con el último elemento del heap (índice 6, valor 6). El 9 queda en su posición final.", arr:[6,7,8,2,5,3,9], highlight:[], swap:[0,6], sorted:[6], rootSwap:[0] },
+  { title:"Paso 1b — Hundir (sift-down) la nueva raíz", desc:"El 6 ahora es la raíz pero viola la propiedad de heap. Comparamos con sus hijos: izq=7 (índice 1), der=8 (índice 2). El mayor hijo es 8 → intercambiamos raíz con índice 2.", arr:[8,7,6,2,5,3,9], highlight:[0,1,2], swap:[0,2], sorted:[6], rootSwap:[] },
+  { title:"Paso 1c — Hundir continúa (nivel 2)", desc:"El 6 (ahora en índice 2) tiene hijo en índice 5 (valor 3). Es el único hijo visible en el heap activo. 6 > 3, así que la propiedad se cumple. El heap queda restaurado.", arr:[8,7,6,2,5,3,9], highlight:[2,5], swap:[], sorted:[6], rootSwap:[] },
+  { title:"Paso 2a — Extraer raíz: intercambiar índice 0 y 5", desc:"El 8 es ahora el mayor. Lo intercambiamos con el último del heap activo (índice 5, valor 3). El 8 queda ordenado.", arr:[3,7,6,2,5,8,9], highlight:[], swap:[0,5], sorted:[5,6], rootSwap:[0] },
+  { title:"Paso 2b — Hundir la nueva raíz (3)", desc:"El 3 viola el heap. Sus hijos: izq=7 (índice 1), der=6 (índice 2). Mayor es 7 → intercambiamos índice 0 con índice 1.", arr:[7,3,6,2,5,8,9], highlight:[0,1,2], swap:[0,1], sorted:[5,6], rootSwap:[] },
+  { title:"Paso 2c — Hundir continúa (nivel 2)", desc:"El 3 (en índice 1) tiene hijos: izq=2 (índice 3), der=5 (índice 4). Mayor hijo es 5 → intercambiamos índice 1 con índice 4. Heap restaurado.", arr:[7,5,6,2,3,8,9], highlight:[1,3,4], swap:[1,4], sorted:[5,6], rootSwap:[] },
+  { title:"Paso 3a — Extraer raíz: intercambiar índice 0 y 4", desc:"El 7 es el mayor del heap activo [0..4]. Lo intercambiamos con el último (índice 4, valor 3). El 7 queda ordenado.", arr:[3,5,6,2,7,8,9], highlight:[], swap:[0,4], sorted:[4,5,6], rootSwap:[0] },
+  { title:"Paso 3b — Hundir la nueva raíz (3)", desc:"El 3 viola el heap. Hijos: izq=5 (índice 1), der=6 (índice 2). Mayor es 6 → intercambiamos índice 0 con índice 2.", arr:[6,5,3,2,7,8,9], highlight:[0,1,2], swap:[0,2], sorted:[4,5,6], rootSwap:[] },
+  { title:"Paso 3c — Hundir continúa", desc:"El 3 (índice 2) solo tiene hijos fuera del heap activo. Sin hijos activos → heap restaurado.", arr:[6,5,3,2,7,8,9], highlight:[2], swap:[], sorted:[4,5,6], rootSwap:[] },
+  { title:"Paso 4a — Extraer raíz: intercambiar índice 0 y 3", desc:"El 6 es el mayor del heap activo [0..3]. Lo intercambiamos con el último (índice 3, valor 2). El 6 queda ordenado.", arr:[2,5,3,6,7,8,9], highlight:[], swap:[0,3], sorted:[3,4,5,6], rootSwap:[0] },
+  { title:"Paso 4b — Hundir la nueva raíz (2)", desc:"El 2 viola el heap. Hijos activos: izq=5 (índice 1), der=3 (índice 2). Mayor es 5 → intercambiamos índice 0 con índice 1.", arr:[5,2,3,6,7,8,9], highlight:[0,1,2], swap:[0,1], sorted:[3,4,5,6], rootSwap:[] },
+  { title:"Paso 4c — Hundir continúa", desc:"El 2 (índice 1) tiene hijo izquierdo en índice 3, pero ya está ordenado (fuera del heap activo). Sin hijos activos → heap restaurado.", arr:[5,2,3,6,7,8,9], highlight:[1], swap:[], sorted:[3,4,5,6], rootSwap:[] },
+  { title:"Paso 5a — Extraer raíz: intercambiar índice 0 y 2", desc:"El 5 es el mayor del heap activo [0..2]. Lo intercambiamos con el último (índice 2, valor 3). El 5 queda ordenado.", arr:[3,2,5,6,7,8,9], highlight:[], swap:[0,2], sorted:[2,3,4,5,6], rootSwap:[0] },
+  { title:"Paso 5b — Hundir la nueva raíz (3)", desc:"El 3 viola el heap. Único hijo activo: izq=2 (índice 1). El 3 > 2, así que no hay intercambio. Heap restaurado.", arr:[3,2,5,6,7,8,9], highlight:[0,1], swap:[], sorted:[2,3,4,5,6], rootSwap:[] },
+  { title:"Paso 6 — Extraer raíz: intercambiar índice 0 y 1", desc:"El 3 es el mayor del heap activo [0..1]. Lo intercambiamos con el índice 1 (valor 2). El 3 queda ordenado. Solo queda 1 elemento (el 2), que ya está en su lugar.", arr:[2,3,5,6,7,8,9], highlight:[], swap:[0,1], sorted:[1,2,3,4,5,6], rootSwap:[0] },
+  { title:"¡Vector completamente ordenado!", desc:"Todos los elementos están en orden ascendente. Heap Sort es un algoritmo in-place con complejidad O(n log n) en todos los casos.", arr:[2,3,5,6,7,8,9], highlight:[], swap:[], sorted:[0,1,2,3,4,5,6], rootSwap:[] }
+];
+
+const NODE_POS = [{x:340,y:45},{x:215,y:115},{x:465,y:115},{x:155,y:185},{x:275,y:185},{x:405,y:185},{x:525,y:185}];
+const EDGES = [[0,1],[0,2],[1,3],[1,4],[2,5],[2,6]];
+const R = 24;
+let cur = 0;
+
+function nodeStyle(i, step) {
+  const s = steps[step];
+  if (s.sorted.includes(i)) return {fill:'#1D9E75',stroke:'#085041',text:'#fff',sw:1.5};
+  if (s.swap.includes(i)) return {fill:'#EF9F27',stroke:'#633806',text:'#412402',sw:1.5};
+  if (s.rootSwap.includes(i)) return {fill:'#D85A30',stroke:'#4A1B0C',text:'#fff',sw:1.5};
+  if (s.highlight.includes(i)) return {fill:'#7F77DD',stroke:'#26215C',text:'#fff',sw:1.5};
+  return {fill:'var(--bg)',stroke:'var(--border-em)',text:'var(--text-primary)',sw:0.5};
+}
+
+function renderTree(step) {
+  const s = steps[step];
+  const hs = 7 - s.sorted.length;
+  let svg = `<svg width="100%" viewBox="0 0 680 230" role="img"><title>Árbol binario paso ${step+1}</title>`;
+  for (const [p,c] of EDGES) {
+    const pp=NODE_POS[p], cp=NODE_POS[c];
+    const dx=cp.x-pp.x, dy=cp.y-pp.y, len=Math.sqrt(dx*dx+dy*dy);
+    const x1=pp.x+dx/len*R, y1=pp.y+dy/len*R, x2=cp.x-dx/len*R, y2=cp.y-dy/len*R;
+    const inactive = s.sorted.includes(c);
+    svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--border-em)" stroke-width="${inactive?0.5:1}" stroke-dasharray="${inactive?'4 3':'none'}" opacity="${inactive?0.35:1}"/>`;
+  }
+  for (let i=0;i<7;i++) {
+    const {x,y}=NODE_POS[i], st=nodeStyle(i,step);
+    const op = (i<hs||s.sorted.includes(i)) ? 1 : 0.28;
+    svg += `<g opacity="${op}"><circle cx="${x}" cy="${y}" r="${R}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${st.sw}"/>`;
+    svg += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" style="font-size:15px;font-weight:700;fill:${st.text};font-family:'Courier New',monospace">${s.arr[i]}</text>`;
+    svg += `<text x="${x}" y="${y+R+13}" text-anchor="middle" style="font-size:10px;fill:var(--text-tertiary);font-family:'Courier New',monospace">[${i}]</text></g>`;
+  }
+  svg += `</svg>`;
+  return svg;
+}
+
+function renderVec(step) {
+  const s = steps[step];
+  return s.arr.map((v,i) => {
+    let cls = 'cell';
+    if (s.sorted.includes(i)) cls+=' sorted';
+    else if (s.swap.includes(i)) cls+=' swap';
+    else if (s.rootSwap.includes(i)) cls+=' root-swap';
+    else if (s.highlight.includes(i)) cls+=' highlight';
+    return `<div class="${cls}">${v}<span class="ci">[${i}]</span></div>`;
+  }).join('');
+}
+
+function render() {
+  const s = steps[cur];
+  document.getElementById('stitle').textContent = s.title;
+  document.getElementById('sdesc').textContent = s.desc;
+  document.getElementById('tree-container').innerHTML = renderTree(cur);
+  document.getElementById('svec').innerHTML = renderVec(cur);
+  document.getElementById('scounter').textContent = `${cur+1} / ${steps.length}`;
+  document.getElementById('btnPrev').disabled = cur===0;
+  document.getElementById('btnNext').disabled = cur===steps.length-1;
+  let html='';
+  for(let i=0;i<steps.length;i++){
+    let c='dot';
+    if(i<cur) c+=' done'; else if(i===cur) c+=' active';
+    html+=`<div class="${c}"></div>`;
+  }
+  document.getElementById('progress').innerHTML = html;
+}
+
+function go(d){ cur=Math.max(0,Math.min(steps.length-1,cur+d)); render(); }
+render();
+</script>
+</body>
+</html>
